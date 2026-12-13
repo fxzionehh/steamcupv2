@@ -1,106 +1,100 @@
+
 <?php
 
+namespace App\Http\Controllers\Barista;
+
 namespace App\Http\Controllers\Client;
-
 use App\Http\Controllers\Controller;
-use App\Models\Pedido;
-use App\Models\Producto;
 use App\Models\Mesa;
-use App\Models\Insumo;
+use App\Models\Producto;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Inertia\Inertia;
 
-class PedidoController extends Controller
+class MesaController extends Controller
 {
-    public function show($pedido){
-        $pedido = Pedido::with('detalles.producto', 'mesa')->find($pedido);
+    public function index()
+    {
+        return Inertia::render('Admin/Mesas/Index', [
+            'mesas' => Mesa::orderBy('numero')->get()
+        ]);
+    }
 
-        if (!$pedido) {
-            return response()->json([
-                'error' => 'Pedido no encontrado'
-            ], 404);
+    public function show($id, Request $request)
+    {
+        $mesa = Mesa::findOrFail($id);
+
+        if (!$request->token || $request->token !== $mesa->qr_token) {
+            abort(403, 'Error');
         }
 
-        return response()->json($pedido);
+        $productos = Producto::select(
+            'id',
+            'nombre',
+            'precio_nano',
+            'precio_mini',
+            'precio_normal',
+            'precio_max',
+            'stock'
+        )->orderBy('nombre')->get();
+
+        $pedidoActual = \App\Models\Pedido::with('detalles.producto')
+            ->where('mesa_id', $mesa->id)
+            ->whereIn('estado', ['pendiente', 'en_preparacion', 'listo'])
+            ->latest()
+            ->first();
+
+        $pedidoCliente = session('pedido_mesa_' . $mesa->id);
+
+        $esClienteDelPedido = $pedidoActual &&
+            $pedidoCliente == $pedidoActual->id;
+
+        $puedePedir = $mesa->estado === 'libre' || $esClienteDelPedido;
+
+        return Inertia::render('Client/Index', [
+            'mesaActual' => $mesa,
+            'productos' => $productos,
+            'pedidoActual' => $esClienteDelPedido ? $pedidoActual : null,
+            'puedePedir' => $puedePedir,
+        ]);
     }
 
     public function store(Request $request)
     {
-        $data = $request->validate([
-            'mesa_id'        => ['required', 'integer', 'exists:mesas,id'],
-            'nombre_cliente' => ['required', 'string', 'max:100'],
-            'producto_id'    => ['required', 'integer', 'exists:productos,id'],
-            'tamano'         => ['required', 'in:nano,mini,normal,max'],
+        $id = $request->id;
+
+        $request->merge([
+            'numero' => strval($request->numero)
         ]);
 
-        try {
+        $validated = $request->validate([
+            'numero' => 'required|string|max:20|unique:mesas,numero,' . ($id ?? 'NULL'),
+        ]);
 
-            DB::transaction(function () use ($data) {
+        if ($id) {
+            $mesa = Mesa::findOrFail($id);
+            $mesa->numero = $validated['numero'];
 
-               
-                $mesa = Mesa::where('id', $data['mesa_id'])
-                    ->lockForUpdate()
-                    ->firstOrFail();
+            if (!$mesa->qr_token) {
+                $mesa->qr_token = Str::random(20);
+            }
 
-                if ($mesa->estado === 'ocupada') {
-                    throw new \Exception('Esta mesa ya tiene un pedido activo.');
-                }
-               
-                $nombreVaso = match ($data['tamano']) {
-                    'nano'   => 'Vaso Nano 120ml',
-                    'mini'   => 'Vaso Mini 240ml',
-                    'normal' => 'Vaso Normal 360ml',
-                    'max'    => 'Vaso Max 480ml',
-                };
-
-                $insumo = Insumo::where('nombre', $nombreVaso)->first();
-
-                if (!$insumo) {
-                    throw new \Exception("No existe el insumo {$nombreVaso}");
-                }
-
-                if ($insumo->stock <= 0) {
-                    throw new \Exception("No hay stock de {$nombreVaso}");
-                }
-
-             
-                $insumo->decrement('stock', 1);
-               
-                $producto = Producto::findOrFail($data['producto_id']);
-
-                $campoPrecio = 'precio_' . $data['tamano'];
-
-                $precioFinal = $producto->$campoPrecio;
-
-              
-                $pedido = Pedido::create([
-                    'mesa_id'        => $mesa->id,
-                    'nombre_cliente' => $data['nombre_cliente'],
-                    'estado'         => 'pendiente',
-                    'total'          => $precioFinal,
-                ]);
-
-                session()->put('pedido_mesa_' . $mesa->id, $pedido->id);
-                $pedido->detalles()->create([
-                    'producto_id'     => $producto->id,
-                    'cantidad'        => 1,
-                    'precio_unitario' => $precioFinal,
-                    'subtotal'        => $precioFinal,
-                    'tamano'          => $data['tamano'],
-                ]);
-
-         
-                $mesa->estado = 'ocupada';
-                $mesa->save();
-            });
-
-            return back()->with('success', 'Pedido creado correctamente.');
-
-        } catch (\Throwable $e) {
-
-            return back()->withErrors([
-                'pedido' => $e->getMessage()
-            ]);
+            $mesa->save();
+        } else {
+            $mesa = new Mesa();
+            $mesa->numero = $validated['numero'];
+            $mesa->qr_token = Str::random(20);
+            $mesa->save();
         }
+
+        return back();
+    }
+
+    public function destroy($id)
+    {
+        $mesa = Mesa::findOrFail($id);
+        $mesa->delete();
+
+        return back();
     }
 }

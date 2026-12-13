@@ -83,13 +83,13 @@ return Inertia::render('Client/Index', [
             }
 
             $mesa->save();
-            session()->put('pedido_mesa_' . $mesa->id, $pedido->id);
+          
         } else {
             $mesa = new Mesa();
             $mesa->numero = $validated['numero'];
             $mesa->qr_token = Str::random(20);
             $mesa->save();
-            session()->put('pedido_mesa_' . $mesa->id, $pedido->id);
+           
         }
 
         return back();

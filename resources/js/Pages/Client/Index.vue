@@ -18,12 +18,59 @@ const paso = ref(1)
 const productoSeleccionado = ref(null)
 const pedidoActualLocal = ref(props.pedidoActual || null)
 const mensajeError = ref('')
+const indiceProducto = ref(0)
+const touchStartX = ref(0)
 
 const estadoTexto = {
     pendiente: 'Pedido solicitado',
     en_preparacion: 'Preparando tu café',
     listo: 'Listo',
     entregado: 'Entregado',
+}
+
+const mesaId = computed(() => props.mesaActual?.id ?? null)
+
+const productosDisponibles = computed(() => props.productos || [])
+
+const productoActual = computed(() => {
+    return productosDisponibles.value[indiceProducto.value] || null
+})
+
+const imagenProducto = (producto) => {
+    if (!producto) return null
+
+    const imagen = producto.imagen_url ||
+        producto.imagen ||
+        producto.foto ||
+        producto.url_imagen
+
+    if (!imagen) return null
+
+    if (imagen.startsWith('http') || imagen.startsWith('/')) {
+        return imagen
+    }
+
+    return `/storage/${imagen}`
+}
+
+const cambiarProducto = (direccion) => {
+    const total = productosDisponibles.value.length
+    if (!total) return
+
+    indiceProducto.value =
+        (indiceProducto.value + direccion + total) % total
+}
+
+const iniciarDeslizamiento = (event) => {
+    touchStartX.value = event.changedTouches[0].screenX
+}
+
+const finalizarDeslizamiento = (event) => {
+    const diferencia = touchStartX.value - event.changedTouches[0].screenX
+
+    if (Math.abs(diferencia) < 45) return
+
+    cambiarProducto(diferencia > 0 ? 1 : -1)
 }
 
 const iniciarPolling = (id) => {
@@ -38,7 +85,6 @@ const iniciarPolling = (id) => {
                 estado: res.data.estado,
                 detalles: res.data.detalles
             }
-
         } catch (err) {
             console.log('Error al consultar el pedido:', err)
         }
@@ -61,8 +107,6 @@ onUnmounted(() => {
     if (intervalo) clearInterval(intervalo)
 })
 
-const mesaId = computed(() => props.mesaActual?.id ?? null)
-
 const form = useForm({
     mesa_id: mesaId.value,
     nombre_cliente: '',
@@ -76,11 +120,11 @@ const precioSeleccionado = computed(() => {
     return productoSeleccionado.value[`precio_${form.tamano}`] || 0
 })
 
-const seleccionarProducto = (p) => {
-    if (!props.puedePedir || pedidoActualLocal.value || p.stock <= 0) return
+const seleccionarProducto = (producto) => {
+    if (!props.puedePedir || pedidoActualLocal.value || producto.stock <= 0) return
 
-    productoSeleccionado.value = p
-    form.producto_id = p.id
+    productoSeleccionado.value = producto
+    form.producto_id = producto.id
     paso.value = 2
 }
 
@@ -90,11 +134,11 @@ const irNombre = () => {
 }
 
 const volver = () => {
-    paso.value--
+    if (paso.value > 1) paso.value--
 }
 
 const confirmar = () => {
-    if (!form.nombre_cliente || !form.tamano || !form.producto_id) return
+    if (!form.nombre_cliente.trim() || !form.tamano || !form.producto_id) return
 
     mensajeError.value = ''
 
@@ -126,18 +170,14 @@ const confirmar = () => {
 
         <navSito />
 
-        <div
-            v-if="!mesaActual"
-            class="flex flex-col items-center justify-center min-h-[80vh] text-center px-8"
-        >
+        <div v-if="!mesaActual" class="flex flex-col items-center justify-center min-h-[80vh] text-center px-8">
             <h2 class="text-3xl font-black uppercase tracking-tighter">
                 Mesa no encontrada
             </h2>
         </div>
 
-        <div v-else class="max-w-2xl mx-auto pb-10">
+        <div v-else class="max-w-xl mx-auto pb-10">
 
-            <!-- ENCABEZADO -->
             <header class="p-6 border-b border-zinc-800 flex justify-between items-center bg-black sticky top-0 z-20">
                 <div>
                     <p class="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">
@@ -149,36 +189,25 @@ const confirmar = () => {
                     </h1>
                 </div>
 
-                <div
-                    v-if="pedidoActualLocal && puedePedir"
-                    class="px-4 py-1.5 bg-amber-500 text-black rounded-full text-[10px] font-black uppercase animate-pulse"
-                >
+                <div v-if="pedidoActualLocal && puedePedir"
+                    class="px-4 py-1.5 bg-amber-500 text-black rounded-full text-[10px] font-black uppercase">
                     {{ estadoTexto[pedidoActualLocal.estado] }}
                 </div>
 
-                <div
-                    v-else-if="!puedePedir"
-                    class="px-4 py-1.5 bg-red-500/20 text-red-400 rounded-full text-[10px] font-black uppercase"
-                >
+                <div v-else-if="!puedePedir"
+                    class="px-4 py-1.5 bg-red-500/20 text-red-400 rounded-full text-[10px] font-black uppercase">
                     Mesa ocupada
                 </div>
             </header>
 
-            <!-- LISTADO DE PRODUCTOS -->
-            <div
-                v-if="paso === 1"
-                class="p-6 animate-in slide-in-from-bottom-10"
-            >
+            <div v-if="paso === 1" class="p-6">
 
                 <h2 class="text-2xl font-black uppercase italic text-zinc-500 mb-6">
                     Nuestra carta
                 </h2>
 
-                <!-- AVISO DE MESA OCUPADA -->
-                <div
-                    v-if="!puedePedir"
-                    class="mb-6 p-5 rounded-2xl bg-amber-500/10 border border-amber-500/30"
-                >
+                <div v-if="!puedePedir"
+                    class="mb-6 p-5 rounded-2xl bg-amber-500/10 border border-amber-500/30">
                     <h3 class="font-black text-amber-400 uppercase">
                         Mesa ocupada
                     </h3>
@@ -188,65 +217,115 @@ const confirmar = () => {
                     </p>
                 </div>
 
-                <div class="grid grid-cols-2 gap-4">
+                <div v-if="productosDisponibles.length"
+                    @touchstart.passive="iniciarDeslizamiento"
+                    @touchend="finalizarDeslizamiento">
 
-                    <button
-                        v-for="p in productos"
-                        :key="p.id"
-                        @click="seleccionarProducto(p)"
-                        :disabled="!puedePedir || pedidoActualLocal !== null || p.stock <= 0"
-                        :class="[
-                            !puedePedir || pedidoActualLocal !== null || p.stock <= 0
-                                ? 'opacity-40 cursor-not-allowed'
-                                : 'hover:border-amber-500',
-                            p.stock > 0
-                                ? 'bg-zinc-900 border-zinc-800'
-                                : 'bg-zinc-900/50 border-zinc-900 opacity-50'
-                        ]"
-                        class="p-4 rounded-3xl border transition-all active:scale-95 text-left"
-                    >
+                    <div class="relative bg-zinc-900 border border-zinc-800 rounded-3xl overflow-hidden">
 
-                        <h3 class="font-black uppercase">
-                            {{ p.nombre }}
-                        </h3>
+                        <div class="relative h-[360px] bg-zinc-900 overflow-hidden">
 
-                        <p class="text-amber-400 font-bold mt-2">
-                            ${{ Number(p.precio_normal).toLocaleString('es-CL') }}
-                        </p>
+                            <img
+                                v-if="imagenProducto(productoActual)"
+                                :key="imagenProducto(productoActual)"
+                                :src="imagenProducto(productoActual)"
+                                :alt="productoActual.nombre"
+                                class="w-full h-full object-cover"
+                            />
 
-                        <p
-                            v-if="p.stock <= 0"
-                            class="text-xs text-red-400 mt-2 font-bold uppercase"
-                        >
-                            Sin stock
-                        </p>
+                            <div v-else class="w-full h-full flex items-center justify-center">
+                                <span class="text-8xl">☕</span>
+                            </div>
 
-                    </button>
+                            <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent"></div>
 
+                            <span class="absolute top-4 right-4 bg-black/60 backdrop-blur px-3 py-2 rounded-full text-xs font-bold">
+                                {{ indiceProducto + 1 }} / {{ productosDisponibles.length }}
+                            </span>
+
+                            <button
+                                v-if="productosDisponibles.length > 1"
+                                @click="cambiarProducto(-1)"
+                                class="absolute left-3 top-1/2 -translate-y-1/2 bg-black/50 w-10 h-10 rounded-full text-xl"
+                            >
+                                ‹
+                            </button>
+
+                            <button
+                                v-if="productosDisponibles.length > 1"
+                                @click="cambiarProducto(1)"
+                                class="absolute right-3 top-1/2 -translate-y-1/2 bg-black/50 w-10 h-10 rounded-full text-xl"
+                            >
+                                ›
+                            </button>
+
+                            <div class="absolute bottom-5 left-6">
+                                <h3 class="text-3xl font-black uppercase">
+                                    {{ productoActual.nombre }}
+                                </h3>
+
+                                <p class="text-amber-400 font-bold mt-1">
+                                    ${{ Number(productoActual.precio_normal).toLocaleString('es-CL') }}
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="p-5">
+                            <div class="flex justify-between items-center mb-4">
+                                <span v-if="productoActual.stock > 0"
+                                    class="text-xs text-zinc-400 font-bold uppercase">
+                                    Disponible
+                                </span>
+
+                                <span v-else class="text-xs text-red-400 font-bold uppercase">
+                                    Sin stock
+                                </span>
+
+                                <span class="text-xs text-zinc-500 uppercase">
+                                    Desliza para ver más
+                                </span>
+                            </div>
+
+                            <button
+                                @click="seleccionarProducto(productoActual)"
+                                :disabled="!puedePedir || pedidoActualLocal !== null || productoActual.stock <= 0"
+                                class="w-full bg-amber-500 text-black py-5 rounded-2xl font-black uppercase disabled:opacity-40 active:scale-95 transition-all"
+                            >
+                                Elegir producto →
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-center gap-2 mt-5">
+                        <button
+                            v-for="(p, index) in productosDisponibles"
+                            :key="p.id"
+                            @click="indiceProducto = index"
+                            :class="indiceProducto === index ? 'w-6 bg-amber-500' : 'w-2 bg-zinc-700'"
+                            class="h-2 rounded-full transition-all"
+                        ></button>
+                    </div>
+                </div>
+
+                <div v-else class="text-center py-16 text-zinc-500">
+                    No hay productos disponibles.
                 </div>
             </div>
 
-            <!-- SELECCIONAR TAMAÑO -->
-            <div
-                v-else-if="paso === 2"
-                class="p-6 animate-in slide-in-from-right-10"
-            >
+            <div v-else-if="paso === 2" class="p-6">
 
-                <button
-                    @click="volver"
-                    class="mb-8 text-zinc-500 font-bold hover:text-white flex items-center gap-2"
-                >
+                <button @click="volver"
+                    class="mb-8 text-zinc-500 font-bold hover:text-white">
                     ← VOLVER
                 </button>
 
-                <div class="mb-8 bg-zinc-900 p-6 rounded-3xl flex items-center gap-4">
+                <div class="mb-8 bg-zinc-900 p-6 rounded-3xl">
                     <h2 class="text-3xl font-black uppercase italic">
                         {{ productoSeleccionado.nombre }}
                     </h2>
                 </div>
 
                 <div class="grid grid-cols-2 gap-3">
-
                     <button
                         v-for="t in ['nano', 'mini', 'normal', 'max']"
                         :key="t"
@@ -254,7 +333,7 @@ const confirmar = () => {
                         :class="form.tamano === t
                             ? 'bg-amber-500 text-black'
                             : 'bg-zinc-900 text-white'"
-                        class="rounded-3xl border-2 p-4 font-black uppercase"
+                        class="rounded-3xl border-2 border-zinc-800 p-4 font-black uppercase"
                     >
                         {{ t }}
 
@@ -262,7 +341,6 @@ const confirmar = () => {
                             ${{ Number(productoSeleccionado[`precio_${t}`]).toLocaleString('es-CL') }}
                         </div>
                     </button>
-
                 </div>
 
                 <div class="mt-8 p-6 bg-zinc-900 rounded-3xl flex justify-between">
@@ -280,19 +358,12 @@ const confirmar = () => {
                 >
                     Continuar
                 </button>
-
             </div>
 
-            <!-- NOMBRE DEL CLIENTE -->
-            <div
-                v-else
-                class="p-6 animate-in slide-in-from-right-10"
-            >
+            <div v-else class="p-6">
 
-                <button
-                    @click="volver"
-                    class="mb-8 text-zinc-500 font-bold"
-                >
+                <button @click="volver"
+                    class="mb-8 text-zinc-500 font-bold">
                     ← VOLVER
                 </button>
 
@@ -308,10 +379,7 @@ const confirmar = () => {
                         placeholder="Escribe tu nombre..."
                     />
 
-                    <p
-                        v-if="mensajeError"
-                        class="text-red-400 text-sm mt-4 font-bold"
-                    >
+                    <p v-if="mensajeError" class="text-red-400 text-sm mt-4 font-bold">
                         {{ mensajeError }}
                     </p>
 
@@ -322,15 +390,10 @@ const confirmar = () => {
                     >
                         {{ form.processing ? 'ENVIANDO...' : 'Pedir' }}
                     </button>
-
                 </div>
             </div>
 
-            <!-- RESUMEN DEL PEDIDO -->
-            <div
-                v-if="pedidoActualLocal && puedePedir"
-                class="p-6"
-            >
+            <div v-if="pedidoActualLocal && puedePedir" class="p-6">
 
                 <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
 
@@ -356,7 +419,6 @@ const confirmar = () => {
                         class="py-3 border-b border-zinc-800 last:border-none"
                     >
                         <div class="flex justify-between">
-
                             <div>
                                 <p class="font-bold uppercase">
                                     {{ detalle.producto?.nombre }}
@@ -370,7 +432,6 @@ const confirmar = () => {
                             <p class="font-black text-amber-400">
                                 ${{ Number(detalle.subtotal).toLocaleString('es-CL') }}
                             </p>
-
                         </div>
                     </div>
 
@@ -379,7 +440,6 @@ const confirmar = () => {
                             {{ estadoTexto[pedidoActualLocal.estado] }}
                         </p>
                     </div>
-
                 </div>
             </div>
 
@@ -388,12 +448,15 @@ const confirmar = () => {
 </template>
 
 <style scoped>
+* {
+    -webkit-tap-highlight-color: transparent;
+}
+
 .scrollbar-hide::-webkit-scrollbar {
     display: none;
 }
 
 .scrollbar-hide {
-    -ms-overflow-style: none;
     scrollbar-width: none;
 }
 </style>

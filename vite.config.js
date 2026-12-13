@@ -1,3 +1,4 @@
+
 import { defineConfig } from 'vite'
 import laravel from 'laravel-vite-plugin'
 import vue from '@vitejs/plugin-vue'
@@ -21,13 +22,7 @@ export default defineConfig({
         }),
 
         VitePWA({
-            outDir: 'public',
-            buildBase: '/',
-            base: '/',
-            scope: '/',
             registerType: 'autoUpdate',
-            injectRegister: 'script',
-
             manifest: {
                 name: 'SteamCup',
                 short_name: 'SteamCup',
@@ -37,7 +32,6 @@ export default defineConfig({
                 display: 'standalone',
                 start_url: '/',
                 scope: '/',
-
                 icons: [
                     {
                         src: '/icons/image.png',
@@ -51,11 +45,9 @@ export default defineConfig({
                     },
                 ],
             },
-
             workbox: {
-                globDirectory: 'public',
                 globPatterns: [
-                    'build/**/*.{js,css}',
+                    '**/*.{js,css,woff,woff2}',
                 ],
                 navigateFallback: null,
                 cleanupOutdatedCaches: true,

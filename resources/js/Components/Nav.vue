@@ -117,7 +117,7 @@ const titulo = computed(() => {
                   class="block px-4 py-2 text-xs text-zinc-300 hover:bg-zinc-800 hover:text-white transition"
                 >
                   <i class="fa-solid fa-chart-bar mr-2"></i>
-                  Reportes
+                  Estadisticas
                 </Link>
               </template>
 
@@ -206,7 +206,7 @@ const titulo = computed(() => {
             href="/dashboard/reportes"
             class="block w-full px-3 py-2 text-xs text-zinc-200 bg-zinc-900 rounded-lg border border-zinc-800"
           >
-            Reportes
+            Estadisticas
           </Link>
 
           <Link

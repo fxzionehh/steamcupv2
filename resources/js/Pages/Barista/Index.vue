@@ -3,6 +3,7 @@ import { ref, computed, watch } from 'vue'
 import { router, usePage } from '@inertiajs/vue3'
 import navSito from '@/Components/Nav.vue'
 import AppLayout from '@/Layouts/AppLayout.vue'
+import { Head } from '@inertiajs/vue3'
 
 const props = defineProps({
     pedidos: { type: Array, default: () => [] },
@@ -65,7 +66,8 @@ const cambiarEstado = (pedido, estado) => {
 </script>
 
 <template>
-
+   
+<Head title="Preparación - SteamCupCafetería" />
     <div
         v-if="toast"
         class="toast-fixed"

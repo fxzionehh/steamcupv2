@@ -76,7 +76,12 @@ const can = (perm) => {
                 <Link href="/dashboard/insumos" class="px-3 py-2 rounded-md text-sm text-zinc-400 hover:bg-zinc-800 hover:text-white">Insumos</Link>
             </div>
         </div>
-
+  <Link v-if="can('ver mesa')" href="/dashboard/mesas"
+            class="flex flex-col md:flex-row items-center gap-1 md:gap-3 px-2 md:px-4 py-2 rounded-lg transition"
+            :class="page.url.startsWith('/dashboard/mesas') ? 'bg-zinc-900 text-white' : 'text-zinc-400 hover:bg-zinc-900 hover:text-white'">
+            <i class="fa-solid fa-table text-lg md:text-sm"></i>
+            <span class="text-[10px] md:text-sm font-semibold hidden md:block">Mesas</span>
+        </Link>
         <div v-if="can('ver rol')" class="relative">
             <button
                 @click="toggleRoles"
@@ -99,15 +104,10 @@ const can = (perm) => {
             class="flex flex-col md:flex-row items-center gap-1 md:gap-3 px-2 md:px-4 py-2 rounded-lg transition"
             :class="page.url.startsWith('/dashboard/reportes') ? 'bg-zinc-900 text-white' : 'text-zinc-400 hover:bg-zinc-900 hover:text-white'">
             <i class="fa-solid fa-chart-bar text-lg md:text-sm"></i>
-            <span class="text-[10px] md:text-sm font-semibold hidden md:block">Reportes</span>
+            <span class="text-[10px] md:text-sm font-semibold hidden md:block">Estadisticas</span>
         </Link>
 
-        <Link v-if="can('ver mesa')" href="/dashboard/mesas"
-            class="flex flex-col md:flex-row items-center gap-1 md:gap-3 px-2 md:px-4 py-2 rounded-lg transition"
-            :class="page.url.startsWith('/dashboard/mesas') ? 'bg-zinc-900 text-white' : 'text-zinc-400 hover:bg-zinc-900 hover:text-white'">
-            <i class="fa-solid fa-table text-lg md:text-sm"></i>
-            <span class="text-[10px] md:text-sm font-semibold hidden md:block">Mesas</span>
-        </Link>
+      
     </nav>
 </aside>
 </template>

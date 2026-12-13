@@ -3,7 +3,7 @@ import { ref, watch } from 'vue'
 import { useForm, router, usePage } from '@inertiajs/vue3'
 import navSito from '@/Components/Nav.vue'
 import AppLayout from '@/Layouts/AppLayout.vue'
-
+import { Head } from '@inertiajs/vue3'
 const props = defineProps({
     roles: Array,
     allPermissions: Array
@@ -14,7 +14,7 @@ const toast = ref(null)
 const modalAbierto = ref(false)
 const editando = ref(false)
 
-// Lógica de Notificaciones Automáticas
+
 watch(
     () => page.props,
     (props) => {
@@ -80,6 +80,9 @@ const eliminar = (id) => {
 </script>
 
 <template>
+
+    <Head title="Roles - SteamCupCafetería" />
+
     <div v-if="toast" 
          class="fixed bottom-10 right-5 z-[9999] p-4 text-white rounded-lg shadow-xl animate-fade-in font-bold text-sm"
          :class="toast.type === 'error' ? 'bg-red-600' : 'bg-emerald-600'">

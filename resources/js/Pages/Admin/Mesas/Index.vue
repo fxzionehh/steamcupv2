@@ -4,7 +4,7 @@ import { useForm, router } from '@inertiajs/vue3'
 import QrcodeVue from 'qrcode.vue'
 import navSito from '@/Components/Nav.vue'
 import AppLayout from '@/Layouts/AppLayout.vue'
-
+import { Head } from '@inertiajs/vue3'
 defineProps({ mesas: Array })
 
 const modalAbierto = ref(false)
@@ -57,6 +57,9 @@ const eliminar = (id) => {
 </script>
 
 <template>
+
+    <Head title="Mesas - SteamCupCafetería" />
+
     <navSito />
 
     <div class="min-h-screen bg-zinc-100/90 md:flex">

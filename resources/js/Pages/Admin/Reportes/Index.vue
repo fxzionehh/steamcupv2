@@ -79,7 +79,7 @@ const productosChart = computed(() => ({
 
 <template>
 
-    <Head title="Reportes" />
+    <Head title="Estadisticas - SteamCupCafetería" />
 
     <navSito />
 
@@ -96,7 +96,7 @@ const productosChart = computed(() => ({
 
                 <div>
                     <h1 class="text-3xl font-bold text-zinc-800">
-                        Reportes
+                        Estadisticas
                     </h1>
 
 

@@ -3,7 +3,7 @@ import { ref } from 'vue'
 import { useForm, router } from '@inertiajs/vue3'
 import navSito from '@/Components/Nav.vue'
 import AppLayout from '@/Layouts/AppLayout.vue'
-
+import { Head } from '@inertiajs/vue3'
 const props = defineProps({
     usuarios: Array,
     roles: Array, 
@@ -81,6 +81,10 @@ const eliminar = (id) => {
 </script>
 
 <template>
+
+      <Head title="Usuarios - SteamCupCafetería" />
+
+
     <navSito />
     <div class="min-h-screen bg-zinc-100/90 md:flex">
         <AppLayout />

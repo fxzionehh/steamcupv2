@@ -5,7 +5,7 @@ import { useForm } from '@inertiajs/vue3'
 import navSito from '@/Components/Nav.vue'
 import AppLayout from '@/Layouts/AppLayout.vue'
 import QrcodeVue from 'qrcode.vue'
-
+import { Head } from '@inertiajs/vue3'
 
 const props = defineProps({
     pedidos: Array,
@@ -75,6 +75,7 @@ const guardar = () => {
 </script>
 
 <template>
+    <Head title="Pedidos - SteamCupCafetería" />
     <navSito />
 
     <div class="min-h-screen bg-zinc-100/90 md:flex">

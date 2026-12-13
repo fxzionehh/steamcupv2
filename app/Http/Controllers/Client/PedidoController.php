@@ -80,7 +80,7 @@ class PedidoController extends Controller
                     'total'          => $precioFinal,
                 ]);
 
-               
+                session()->put('pedido_mesa_' . $mesa->id, $pedido->id);
                 $pedido->detalles()->create([
                     'producto_id'     => $producto->id,
                     'cantidad'        => 1,

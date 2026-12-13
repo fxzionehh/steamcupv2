@@ -17,6 +17,15 @@ const can = (perm) => {
 const logout = () => {
     router.post('/logout')
 }
+
+const titulo = computed(() => {
+    if (page.url.startsWith('/mesa/')) {
+        return 'Bienvenido a SteamCup'
+    }
+
+    return 'Gestión de pedidos'
+})
+
 </script>
 
 <template>
@@ -28,7 +37,7 @@ const logout = () => {
         <!-- TITULO -->
         <div class="flex items-center gap-3">
           <h1 class="text-sm sm:text-base font-black uppercase text-white leading-none">
-            Gestión de pedidos
+           {{titulo}}
           </h1>
         </div>
 

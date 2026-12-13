@@ -21,14 +21,12 @@ class MesaController extends Controller
     }
 
   
- public function show($id, Request $request)
+public function show($id, Request $request)
 {
     $mesa = Mesa::findOrFail($id);
 
     if (!$request->token || $request->token !== $mesa->qr_token) {
-
         abort(403, 'Error');
-
     }
 
     $productos = Producto::select(
@@ -42,19 +40,27 @@ class MesaController extends Controller
     )->orderBy('nombre')->get();
 
     $pedidoActual = Pedido::with('detalles.producto')
-        ->where('mesa_id', $mesa->id)
-        ->whereIn('estado', ['pendiente', 'en_preparacion', 'listo'])
-        ->latest()
-        ->first();
+    ->where('mesa_id', $mesa->id)
+    ->whereIn('estado', ['pendiente', 'en_preparacion', 'listo'])
+    ->latest()
+    ->first();
 
-    return Inertia::render('Client/Index', [
-        'mesaActual'   => $mesa,
-        'productos'    => $productos,
-        'pedidoActual' => $pedidoActual,
-        'puedePedir'   => $pedidoActual === null,
-    ]);
+// Comprobar si este navegador realizó el pedido actual
+$pedidoCliente = session('pedido_mesa_' . $mesa->id);
+
+$esClienteDelPedido = $pedidoActual &&
+    $pedidoCliente == $pedidoActual->id;
+
+// Puede pedir si la mesa está libre o si es el cliente que hizo el pedido
+$puedePedir = $mesa->estado === 'libre' || $esClienteDelPedido;
+
+return Inertia::render('Client/Index', [
+    'mesaActual'   => $mesa,
+    'productos'    => $productos,
+    'pedidoActual' => $esClienteDelPedido ? $pedidoActual : null,
+    'puedePedir'   => $puedePedir,
+]);
 }
-
 
     public function store(Request $request)
     {
@@ -77,11 +83,13 @@ class MesaController extends Controller
             }
 
             $mesa->save();
+            session()->put('pedido_mesa_' . $mesa->id, $pedido->id);
         } else {
             $mesa = new Mesa();
             $mesa->numero = $validated['numero'];
             $mesa->qr_token = Str::random(20);
             $mesa->save();
+            session()->put('pedido_mesa_' . $mesa->id, $pedido->id);
         }
 
         return back();

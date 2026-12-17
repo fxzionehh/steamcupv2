@@ -23,7 +23,7 @@ const titulo = computed(() => {
         return 'Bienvenido a SteamCup'
     }
 
-    return 'Gestión de pedidos'
+    return 'Gestión de Pedidos'
 })
 
 </script>
@@ -36,7 +36,7 @@ const titulo = computed(() => {
 
         <!-- TITULO -->
         <div class="flex items-center gap-3">
-          <h1 class="text-sm sm:text-base font-black uppercase text-white leading-none">
+          <h1 class="text-sm sm:text-base font-black  text-white leading-none">
            {{titulo}}
           </h1>
         </div>

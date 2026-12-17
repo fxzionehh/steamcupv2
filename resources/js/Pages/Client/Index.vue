@@ -4,7 +4,7 @@ import { onUnmounted, ref, computed, watch } from 'vue'
 import axios from 'axios'
 import { useForm } from '@inertiajs/vue3'
 import navSito from '@/Components/Nav.vue'
-
+import vasoSolo from '../../../img/vasosolo.png'
 let intervalo = null
 
 const props = defineProps({
@@ -224,18 +224,11 @@ const confirmar = () => {
                     <div class="relative bg-zinc-900 border border-zinc-800 rounded-3xl overflow-hidden">
 
                         <div class="relative h-[360px] bg-zinc-900 overflow-hidden">
-
-                            <img
-                                v-if="imagenProducto(productoActual)"
-                                :key="imagenProducto(productoActual)"
-                                :src="imagenProducto(productoActual)"
-                                :alt="productoActual.nombre"
-                                class="w-full h-full object-cover"
-                            />
-
-                            <div v-else class="w-full h-full flex items-center justify-center">
-                                <span class="text-8xl">☕</span>
-                            </div>
+<img
+    :src="vasoSolo"
+    alt="Vaso de café"
+    class="w-full h-full object-contain p-4"
+/>
 
                             <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent"></div>
 

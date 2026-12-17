@@ -1,100 +1,111 @@
-
 <?php
 
-namespace App\Http\Controllers\Barista;
-
 namespace App\Http\Controllers\Client;
+
 use App\Http\Controllers\Controller;
-use App\Models\Mesa;
+use App\Models\Pedido;
 use App\Models\Producto;
+use App\Models\Mesa;
+use App\Models\Insumo;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
-use Inertia\Inertia;
+use Illuminate\Support\Facades\DB;
 
-class MesaController extends Controller
+class PedidoController extends Controller
 {
-    public function index()
-    {
-        return Inertia::render('Admin/Mesas/Index', [
-            'mesas' => Mesa::orderBy('numero')->get()
-        ]);
-    }
+    public function show($pedido){
+        $pedido = Pedido::with('detalles.producto', 'mesa')->find($pedido);
 
-    public function show($id, Request $request)
-    {
-        $mesa = Mesa::findOrFail($id);
-
-        if (!$request->token || $request->token !== $mesa->qr_token) {
-            abort(403, 'Error');
+        if (!$pedido) {
+            return response()->json([
+                'error' => 'Pedido no encontrado'
+            ], 404);
         }
 
-        $productos = Producto::select(
-            'id',
-            'nombre',
-            'precio_nano',
-            'precio_mini',
-            'precio_normal',
-            'precio_max',
-            'stock'
-        )->orderBy('nombre')->get();
-
-        $pedidoActual = \App\Models\Pedido::with('detalles.producto')
-            ->where('mesa_id', $mesa->id)
-            ->whereIn('estado', ['pendiente', 'en_preparacion', 'listo'])
-            ->latest()
-            ->first();
-
-        $pedidoCliente = session('pedido_mesa_' . $mesa->id);
-
-        $esClienteDelPedido = $pedidoActual &&
-            $pedidoCliente == $pedidoActual->id;
-
-        $puedePedir = $mesa->estado === 'libre' || $esClienteDelPedido;
-
-        return Inertia::render('Client/Index', [
-            'mesaActual' => $mesa,
-            'productos' => $productos,
-            'pedidoActual' => $esClienteDelPedido ? $pedidoActual : null,
-            'puedePedir' => $puedePedir,
-        ]);
+        return response()->json($pedido);
     }
 
-    public function store(Request $request)
-    {
-        $id = $request->id;
+   
+public function store(Request $request)
+{
+    $data = $request->validate([
+        'mesa_id'        => ['required', 'integer', 'exists:mesas,id'],
+        'nombre_cliente' => ['required', 'string', 'max:100'],
+        'producto_id'    => ['required', 'integer', 'exists:productos,id'],
+        'tamano'         => ['required', 'in:nano,mini,normal,max'],
+    ]);
 
-        $request->merge([
-            'numero' => strval($request->numero)
-        ]);
+    try {
+        $pedido = DB::transaction(function () use ($data) {
 
-        $validated = $request->validate([
-            'numero' => 'required|string|max:20|unique:mesas,numero,' . ($id ?? 'NULL'),
-        ]);
+            $mesa = Mesa::where('id', $data['mesa_id'])
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        if ($id) {
-            $mesa = Mesa::findOrFail($id);
-            $mesa->numero = $validated['numero'];
-
-            if (!$mesa->qr_token) {
-                $mesa->qr_token = Str::random(20);
+            if ($mesa->estado !== 'libre') {
+                throw new \Exception('Esta mesa ya tiene un pedido activo.');
             }
 
+            $nombreVaso = match ($data['tamano']) {
+                'nano'   => 'Vaso Nano 120ml',
+                'mini'   => 'Vaso Mini 240ml',
+                'normal' => 'Vaso Normal 360ml',
+                'max'    => 'Vaso Max 480ml',
+            };
+
+            $insumo = Insumo::where('nombre', $nombreVaso)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$insumo) {
+                throw new \Exception("No existe el insumo {$nombreVaso}");
+            }
+
+            if ($insumo->stock <= 0) {
+                throw new \Exception("No hay stock de {$nombreVaso}");
+            }
+
+            $producto = Producto::findOrFail($data['producto_id']);
+
+            $campoPrecio = 'precio_' . $data['tamano'];
+            $precioFinal = $producto->$campoPrecio;
+
+            if ($precioFinal === null) {
+                throw new \Exception('El precio seleccionado no está disponible.');
+            }
+
+            $insumo->decrement('stock', 1);
+
+            $pedido = Pedido::create([
+                'mesa_id'        => $mesa->id,
+                'nombre_cliente' => $data['nombre_cliente'],
+                'estado'         => 'pendiente',
+                'total'          => $precioFinal,
+            ]);
+
+            $pedido->detalles()->create([
+                'producto_id'     => $producto->id,
+                'cantidad'        => 1,
+                'precio_unitario' => $precioFinal,
+                'subtotal'        => $precioFinal,
+                'tamano'          => $data['tamano'],
+            ]);
+
+            $mesa->estado = 'ocupada';
             $mesa->save();
-        } else {
-            $mesa = new Mesa();
-            $mesa->numero = $validated['numero'];
-            $mesa->qr_token = Str::random(20);
-            $mesa->save();
-        }
 
-        return back();
+            return $pedido;
+        });
+
+        session()->put('pedido_mesa_' . $pedido->mesa_id, $pedido->id);
+
+        return back()->with('success', 'Pedido creado correctamente.');
+
+    } catch (\Throwable $e) {
+
+        return back()->withErrors([
+            'pedido' => $e->getMessage()
+        ]);
     }
+}
 
-    public function destroy($id)
-    {
-        $mesa = Mesa::findOrFail($id);
-        $mesa->delete();
-
-        return back();
-    }
 }

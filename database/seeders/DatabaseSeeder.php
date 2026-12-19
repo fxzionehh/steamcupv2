@@ -31,7 +31,7 @@ class DatabaseSeeder extends Seeder
 
         User::create([
             'name' => 'Fabián Mendoza',
-            'email' => 'admin@gmail.com',
+            'email' => 'fxzioneh@gmail.com',
             'password' => Hash::make('12345678'),
             'role_id' => $adminRole->id,
         ]);

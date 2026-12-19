@@ -8,6 +8,7 @@ use App\Models\Producto;
 use App\Models\Pedido;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 class MesaController extends Controller
@@ -66,30 +67,36 @@ return Inertia::render('Client/Index', [
     {
         $id = $request->id;
 
-        $request->merge([
-            'numero' => strval($request->numero)
-        ]);
-
         $validated = $request->validate([
-            'numero' => 'required|string|max:20|unique:mesas,numero,' . ($id ?? 'NULL'),
+            'numero' => [
+                'required',
+                'integer',
+                'min:1',
+                Rule::unique('mesas', 'numero')->ignore($id),
+            ],
+        ], [
+            'numero.required' => 'El número de mesa es obligatorio.',
+            'numero.integer' => 'El número de mesa debe ser un número entero.',
+            'numero.min' => 'El número de mesa debe ser mayor o igual a 1 (no se permiten números negativos).',
+            'numero.unique' => 'Ya existe una mesa con ese número.',
         ]);
 
         if ($id) {
             $mesa = Mesa::findOrFail($id);
-            $mesa->numero = $validated['numero'];
+            $mesa->numero = (int) $validated['numero'];
 
             if (!$mesa->qr_token) {
                 $mesa->qr_token = Str::random(20);
             }
 
             $mesa->save();
-          
+
         } else {
             $mesa = new Mesa();
-            $mesa->numero = $validated['numero'];
+            $mesa->numero = (int) $validated['numero'];
             $mesa->qr_token = Str::random(20);
             $mesa->save();
-           
+
         }
 
         return back();

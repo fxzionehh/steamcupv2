@@ -6,15 +6,24 @@ const page = usePage()
 
 const inventarioAbierto = ref(false)
 const roleAbierto = ref(false)
+const cuentaAbierta = ref(page.url.startsWith('/dashboard/perfil'))
 
 const toggleInventario = () => {
     inventarioAbierto.value = !inventarioAbierto.value
     roleAbierto.value = false
+    cuentaAbierta.value = false
 }
 
 const toggleRoles = () => {
     roleAbierto.value = !roleAbierto.value
     inventarioAbierto.value = false
+    cuentaAbierta.value = false
+}
+
+const toggleCuenta = () => {
+    cuentaAbierta.value = !cuentaAbierta.value
+    inventarioAbierto.value = false
+    roleAbierto.value = false
 }
 
 const permissions = computed(() => page.props.auth.permissions || [])
@@ -106,6 +115,8 @@ const can = (perm) => {
             <i class="fa-solid fa-chart-bar text-lg md:text-sm"></i>
             <span class="text-[10px] md:text-sm font-semibold hidden md:block">Estadisticas</span>
         </Link>
+
+     
 
       
     </nav>

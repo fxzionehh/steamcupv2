@@ -43,6 +43,7 @@ class LoginController extends Controller{
         $request->session()->regenerate();
 
         $user = Auth::user();
+        $user->loadMissing('role');
 
      
         if ($user->role?->nombre === 'administrador') {

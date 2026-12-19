@@ -35,4 +35,17 @@ return [
         ],
     ],
 
+    'whatsapp' => [
+        'phone' => env('WHATSAPP_ADMIN_PHONE'),
+        'apikey' => env('WHATSAPP_CALLMEBOT_APIKEY'),
+        'webhook_url' => env('WHATSAPP_WEBHOOK_URL'),
+    ],
+
+    'twilio' => [
+        'sid' => env('TWILIO_SID'),
+        'token' => env('TWILIO_TOKEN'),
+        'from' => env('TWILIO_FROM'),
+        'admin_phone' => env('ADMIN_RECOVERY_PHONE'),
+    ],
+
 ];

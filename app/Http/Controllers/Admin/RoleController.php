@@ -40,6 +40,10 @@ class RoleController extends Controller
     {
         $role = Role::findOrFail($id);
 
+        if (strtolower($role->nombre) === 'administrador') {
+            return back()->withErrors(['error' => 'El rol administrador nunca se puede eliminar.']);
+        }
+
         if ($role->users()->count() > 0) {
             return back()->withErrors(['error' => 'No se puede eliminar este rol porque tiene usuarios asignados.']);
         }

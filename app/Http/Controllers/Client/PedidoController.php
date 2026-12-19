@@ -29,10 +29,16 @@ public function store(Request $request)
 {
     $data = $request->validate([
         'mesa_id'        => ['required', 'integer', 'exists:mesas,id'],
-        'nombre_cliente' => ['required', 'string', 'max:100'],
+        'nombre_cliente' => ['required', 'string', 'max:100', 'not_regex:/[0-9]/', 'regex:/[\pL]/u'],
         'producto_id'    => ['required', 'integer', 'exists:productos,id'],
         'tamano'         => ['required', 'in:nano,mini,normal,max'],
+    ], [
+        'nombre_cliente.required'  => 'El nombre del cliente no puede estar vacío.',
+        'nombre_cliente.not_regex' => 'El nombre del cliente no puede contener números.',
+        'nombre_cliente.regex'     => 'El nombre del cliente debe contener letras válidas.',
     ]);
+
+    $data['nombre_cliente'] = trim($data['nombre_cliente']);
 
     try {
         $pedido = DB::transaction(function () use ($data) {

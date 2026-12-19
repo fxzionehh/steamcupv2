@@ -6,6 +6,7 @@ const page = usePage()
 
 const mobileOpen = ref(false)
 const dropdownOpen = ref(false)
+const cuentaDropdownOpen = ref(false)
 
 const permissions = computed(() => page.props.auth?.permissions || [])
 const user = computed(() => page.props.auth?.user || null)
@@ -135,6 +136,40 @@ const titulo = computed(() => {
 
               <div class="border-t border-zinc-800 my-1"></div>
 
+              <!----
+              <button
+                type="button"
+                @click="cuentaDropdownOpen = !cuentaDropdownOpen"
+                class="w-full flex items-center justify-between px-4 py-2 text-xs text-zinc-300 hover:bg-zinc-800 hover:text-white transition"
+              >
+                <span>
+                  <i class="fa-solid fa-user-gear mr-2"></i>
+                  Mi Cuenta
+                </span>
+                <i class="fa-solid text-[10px]" :class="cuentaDropdownOpen ? 'fa-chevron-down' : 'fa-chevron-right'"></i>
+              </button>
+
+              <div v-if="cuentaDropdownOpen" class="bg-zinc-950/60 py-1">
+                <Link
+                  href="/dashboard/perfil?seccion=datos"
+                  @click="dropdownOpen = false; cuentaDropdownOpen = false"
+                  class="block pl-9 pr-4 py-2 text-xs text-zinc-400 hover:bg-zinc-800 hover:text-white transition"
+                >
+                  <i class="fa-solid fa-id-card mr-2"></i>
+                  Datos personales
+                </Link>
+                <Link
+                  href="/dashboard/perfil?seccion=password"
+                  @click="dropdownOpen = false; cuentaDropdownOpen = false"
+                  class="block pl-9 pr-4 py-2 text-xs text-zinc-400 hover:bg-zinc-800 hover:text-white transition"
+                >
+                  <i class="fa-solid fa-lock mr-2"></i>
+                  Cambiar contraseña
+                </Link>
+              </div>
+              ---->
+              <div class="border-t border-zinc-800 my-1"></div>
+
               <button
                 @click="logout"
                 class="w-full text-left px-4 py-2 text-xs text-red-400 hover:bg-zinc-800 transition"
@@ -146,7 +181,7 @@ const titulo = computed(() => {
             </div>
           </div>
 
-          <!-- MOBILE -->
+        
           <button
             class="sm:hidden text-zinc-300"
             @click="mobileOpen = !mobileOpen"
@@ -157,7 +192,7 @@ const titulo = computed(() => {
         </div>
       </div>
 
-      <!-- MOBILE MENU -->
+    
       <div
         v-if="mobileOpen"
         class="sm:hidden px-4 pb-4 space-y-3 border-t border-zinc-800 bg-zinc-950"
@@ -216,6 +251,7 @@ const titulo = computed(() => {
           >
             Mesas
           </Link>
+
 
           <button
             @click="logout"

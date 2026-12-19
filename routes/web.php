@@ -15,11 +15,17 @@ use App\Http\Controllers\Client\PedidoController;
 use App\Http\Controllers\Admin\UsuarioController;
 //Route::get('/', [IndexController::class, 'index'])->name('inicio');
 use App\Http\Controllers\ForgotPasswordController;
+use App\Http\Controllers\PerfilController;
 
 
 Route::get('/', [LoginController::class, 'create'])->name('login');
 Route::post('/login', [LoginController::class, 'store']);
 Route::post('/logout', [LoginController::class, 'destroy']);
+
+Route::get('/forgot-password', [ForgotPasswordController::class, 'create'])->name('password.request');
+Route::post('/forgot-password', [ForgotPasswordController::class, 'sendCode'])->name('password.email');
+Route::get('/reset-password/{token}', [ForgotPasswordController::class, 'showReset'])->name('password.reset');
+Route::post('/reset-password', [ForgotPasswordController::class, 'reset'])->name('password.update');
 
 
 Route::middleware(['auth'])->group(function () {
@@ -105,6 +111,10 @@ Route::middleware(['auth'])->group(function () {
 
     Route::post('/dashboard/preparacion/{pedido}/estado', [PrepararPedidoController::class, 'store'])
         ->middleware('permission:editar preparacion');
+
+    Route::get('/dashboard/perfil', [PerfilController::class, 'index'])->name('perfil.index');
+    Route::post('/dashboard/perfil/nombre', [PerfilController::class, 'updateNombre'])->name('perfil.nombre');
+    Route::post('/dashboard/perfil/password', [PerfilController::class, 'updatePassword'])->name('perfil.password');
 });
 
 Route::post('/pedidos', [PedidoController::class, 'store'])

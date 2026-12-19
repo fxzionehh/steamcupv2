@@ -1,12 +1,19 @@
 <script setup>
-import { ref } from 'vue'
-import { useForm } from '@inertiajs/vue3'
+import { ref, onMounted } from 'vue'
+import { useForm, Link, usePage } from '@inertiajs/vue3'
 import navSito from '@/Components/Nav.vue'
 import Toast from 'primevue/toast'
 import { useToast } from "primevue/usetoast"
 
+const page = usePage()
 const toast = useToast()
 const showPassword = ref(false)
+
+onMounted(() => {
+  if (page.props.flash?.success) {
+    toast.add({ severity: 'success', summary: 'Listo', detail: page.props.flash.success, life: 5000 })
+  }
+})
 
 const form = useForm({
   email: '',
@@ -89,7 +96,14 @@ const submit = () => {
           {{ form.processing ? 'Procesando...' : 'Iniciar Sesión' }}
         </button>
 
-        
+        <div class="mt-5 text-center">
+          <Link
+            href="/forgot-password"
+            class="text-xs font-semibold text-zinc-500 hover:text-zinc-900 underline underline-offset-4 transition"
+          >
+            ¿Olvidaste tu contraseña?
+          </Link>
+        </div>
 
       </form>
     </div>

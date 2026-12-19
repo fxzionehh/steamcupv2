@@ -39,16 +39,25 @@ class ProductoController extends Controller
         $id = $request->id;
 
         $validated = $request->validate([
-            'nombre' => 'required|string|max:100',
+            'nombre' => ['required', 'string', 'max:100', 'not_regex:/[0-9]/', 'regex:/[\pL]/u'],
             'precio_nano' => 'required|numeric|min:0',
             'precio_mini' => 'required|numeric|min:0',
             'precio_normal' => 'required|numeric|min:0',
             'precio_max' => 'required|numeric|min:0',
             'stock' => 'required|integer|min:0',
+        ], [
+            'nombre.required' => 'El nombre del producto es obligatorio.',
+            'nombre.not_regex' => 'El nombre del producto no puede contener números.',
+            'nombre.regex' => 'El nombre del producto debe contener letras válidas.',
+            'precio_nano.min' => 'El precio no puede ser negativo.',
+            'precio_mini.min' => 'El precio no puede ser negativo.',
+            'precio_normal.min' => 'El precio no puede ser negativo.',
+            'precio_max.min' => 'El precio no puede ser negativo.',
+            'stock.min' => 'El stock no puede ser negativo.',
         ]);
 
         if ($id) {
-         
+
             $producto = Producto::findOrFail($id);
 
             $producto->nombre = $validated['nombre'];
@@ -60,7 +69,7 @@ class ProductoController extends Controller
 
             $producto->save();
         } else {
-      
+
             $producto = new Producto();
 
             $producto->nombre = $validated['nombre'];
@@ -73,14 +82,15 @@ class ProductoController extends Controller
             $producto->save();
         }
 
-        return back();
+        return back()->with('success', $id ? 'Producto actualizado correctamente.' : 'Producto creado correctamente.');
     }
 
 
     public function destroy(Producto $producto)
     {
-        $producto->delete();
+        $producto->stock = 0;
+        $producto->save();
 
-        return back();
+        return back()->with('success', 'El producto quedó en estado sin stock.');
     }
 }

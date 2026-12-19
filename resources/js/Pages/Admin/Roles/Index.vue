@@ -125,7 +125,7 @@ const eliminar = (id) => {
                                 </td>
                                 <td class="px-4 py-4 text-right flex justify-end gap-2">
                                     <button @click="abrirEditar(rol)" class="px-3 py-1.5 rounded-lg bg-sky-500 text-white text-xs font-semibold hover:bg-sky-600 transition">Editar</button>
-                                    <button @click="eliminar(rol.id)" class="px-3 py-1.5 rounded-lg bg-red-500 text-white text-xs font-semibold hover:bg-red-600 transition">Eliminar</button>
+                                    <button v-if="rol.nombre?.toLowerCase() !== 'administrador'" @click="eliminar(rol.id)" class="px-3 py-1.5 rounded-lg bg-red-500 text-white text-xs font-semibold hover:bg-red-600 transition">Eliminar</button>
                                 </td>
                             </tr>
                         </tbody>

@@ -47,14 +47,35 @@ const cerrarModal = () => {
     limpiar() 
 }
 
-const guardar = () => {
-    form.post('/dashboard/insumos', {
-            onSuccess: cerrarModal
-        })
+const bloquearNumeros = (event) => {
+    if (/[0-9]/.test(event.key)) {
+        event.preventDefault()
+    }
 }
 
-const eliminar = (insumo) => {
-    if (confirm(`¿Seguro que deseas eliminar ${insumo.nombre}?`)) {
+const limpiarNumerosNombre = (event) => {
+    form.nombre = event.target.value.replace(/[0-9]/g, '')
+}
+
+const guardar = () => {
+    if (!editando.value) {
+        form.nombre = form.nombre.replace(/[0-9]/g, '').trim()
+
+        if (!form.nombre) {
+            form.setError('nombre', 'El nombre del insumo es obligatorio y no debe contener números.')
+            return
+        }
+    }
+
+    form.post('/dashboard/insumos', {
+        onSuccess: cerrarModal
+    })
+}
+
+const dejarSinStock = (insumo) => {
+    if (insumo.stock <= 0) return
+
+    if (confirm(`¿Dejar el insumo ${insumo.nombre} en estado sin stock? (No se eliminará)`)) {
         router.delete(`/dashboard/insumos/${insumo.id}`, {
             preserveScroll: true
         })
@@ -90,11 +111,25 @@ const eliminar = (insumo) => {
                         <tbody class="divide-y divide-gray-100">
                             <tr v-for="insumo in insumos" :key="insumo.id" class="hover:bg-gray-50 transition">
                                 <td class="px-6 py-4 font-medium text-zinc-800">{{ insumo.nombre }}</td>
-                                <td class="px-6 py-4 text-gray-700">{{ insumo.stock }}</td>
+                                <td class="px-6 py-4 text-gray-700">
+                                    <span
+                                        v-if="insumo.stock <= 0"
+                                        class="px-2.5 py-1 rounded-full text-xs font-bold bg-red-100 text-red-700 uppercase"
+                                    >
+                                        Sin stock
+                                    </span>
+                                    <span v-else>{{ insumo.stock }}</span>
+                                </td>
                                 <td class="px-6 py-4">
                                     <div class="flex justify-end gap-2">
                                         <button @click="abrirEditar(insumo)" class="px-3 py-1.5 rounded-lg bg-sky-500 text-white text-xs font-semibold hover:bg-sky-600 transition">Editar</button>
-                                        <button @click="eliminar(insumo)" class="px-3 py-1.5 rounded-lg bg-red-500 text-white text-xs font-semibold hover:bg-red-600 transition">Eliminar</button>
+                                        <button
+                                            @click="dejarSinStock(insumo)"
+                                            :disabled="insumo.stock <= 0"
+                                            class="px-3 py-1.5 rounded-lg bg-red-500 text-white text-xs font-semibold hover:bg-red-600 transition disabled:opacity-40 disabled:cursor-not-allowed"
+                                        >
+                                            Sin stock
+                                        </button>
                                     </div>
                                 </td>
                             </tr>
@@ -115,13 +150,20 @@ const eliminar = (insumo) => {
             <form @submit.prevent="guardar" class="p-6 space-y-4">
                 <div>
                     <label class="text-[10px] font-bold text-zinc-500 uppercase">Nombre</label>
-                    <input v-model="form.nombre" type="text" class="w-full mt-1 px-3 py-2 text-sm border rounded-lg focus:ring-1 focus:ring-amber-500 outline-none" :class="{'border-red-500': form.errors.nombre}" />
+                    <input
+                        v-model="form.nombre"
+                        type="text"
+                        @keydown="bloquearNumeros"
+                        @input="limpiarNumerosNombre"
+                        class="w-full mt-1 px-3 py-2 text-sm border rounded-lg focus:ring-1 focus:ring-amber-500 outline-none"
+                        :class="{'border-red-500': form.errors.nombre}"
+                    />
                     <p v-if="form.errors.nombre" class="text-red-500 text-[10px] font-bold mt-1">{{ form.errors.nombre }}</p>
                 </div>
                 
                 <div>
                     <label class="text-[10px] font-bold text-zinc-500 uppercase">Stock</label>
-                    <input v-model="form.stock" type="number" class="w-full mt-1 px-3 py-2 text-sm border rounded-lg focus:ring-1 focus:ring-amber-500 outline-none" :class="{'border-red-500': form.errors.stock}" />
+                    <input v-model="form.stock" type="number" min="0" class="w-full mt-1 px-3 py-2 text-sm border rounded-lg focus:ring-1 focus:ring-amber-500 outline-none" :class="{'border-red-500': form.errors.stock}" />
                     <p v-if="form.errors.stock" class="text-red-500 text-[10px] font-bold mt-1">{{ form.errors.stock }}</p>
                 </div>
 

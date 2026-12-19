@@ -37,11 +37,15 @@ public function store(Request $request)
 {
     $validated = $request->validate([
         'mesa_id' => 'nullable|integer',
-        'nombre_cliente' => 'required|string|max:100',
+        'nombre_cliente' => ['required', 'string', 'max:100', 'not_regex:/[0-9]/', 'regex:/[\pL]/u'],
         'estado' => 'required|string',
         'tipo_pedido' => 'required|string',
         'producto_id' => 'required|exists:productos,id',
         'tamano' => 'required|in:nano,mini,normal,max',
+    ], [
+        'nombre_cliente.required' => 'El nombre del cliente es obligatorio.',
+        'nombre_cliente.not_regex' => 'El nombre del cliente no puede contener números.',
+        'nombre_cliente.regex' => 'El nombre del cliente debe contener letras válidas.',
     ]);
 
     $producto = Producto::findOrFail($validated['producto_id']);

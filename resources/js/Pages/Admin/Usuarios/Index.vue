@@ -1,17 +1,57 @@
 <script setup>
-import { ref } from 'vue'
-import { useForm, router } from '@inertiajs/vue3'
+import { ref, computed, watch } from 'vue'
+import { useForm, router, usePage } from '@inertiajs/vue3'
 import navSito from '@/Components/Nav.vue'
 import AppLayout from '@/Layouts/AppLayout.vue'
 import { Head } from '@inertiajs/vue3'
+
 const props = defineProps({
     usuarios: Array,
-    roles: Array, 
+    roles: Array,
 })
 
+const page = usePage()
+const toast = ref(null)
 const modalAbierto = ref(false)
 const editando = ref(false)
+const editandoEsAdmin = ref(false)
 
+watch(
+    () => page.props,
+    (newProps) => {
+        if (newProps.errors?.error) {
+            toast.value = { type: 'error', message: newProps.errors.error }
+        } else if (newProps.flash?.error) {
+            toast.value = { type: 'error', message: newProps.flash.error }
+        } else if (newProps.flash?.success) {
+            toast.value = { type: 'success', message: newProps.flash.success }
+        }
+
+        if (toast.value) {
+            setTimeout(() => {
+                toast.value = null
+            }, 4000)
+        }
+    },
+    { deep: true }
+)
+
+const esAdmin = (usuario) => {
+    return usuario?.role?.nombre?.toLowerCase() === 'administrador'
+}
+
+const existeAdministrador = computed(() => {
+    return (props.usuarios || []).some((u) => esAdmin(u))
+})
+
+const rolesDisponibles = computed(() => {
+    return (props.roles || []).filter((rol) => {
+        const rolEsAdmin = rol.nombre?.toLowerCase() === 'administrador'
+        if (!rolEsAdmin) return true
+        if (!existeAdministrador.value) return true
+        return editando.value && editandoEsAdmin.value
+    })
+})
 
 const form = useForm({
     id: null,
@@ -19,11 +59,22 @@ const form = useForm({
     email: '',
     password: '',
     password_confirmation: '',
-    role_id: '', 
+    role_id: '',
 })
+
+const bloquearNumeros = (event) => {
+    if (/[0-9]/.test(event.key)) {
+        event.preventDefault()
+    }
+}
+
+const limpiarNumerosNombre = (event) => {
+    form.name = event.target.value.replace(/[0-9]/g, '')
+}
 
 const limpiar = () => {
     editando.value = false
+    editandoEsAdmin.value = false
     form.reset()
     form.clearErrors()
 }
@@ -34,8 +85,8 @@ const abrirCrear = () => {
 }
 
 const abrirEditar = async (id) => {
-    if (!id) return;
-    
+    if (!id) return
+
     limpiar()
     editando.value = true
 
@@ -48,10 +99,13 @@ const abrirEditar = async (id) => {
             return
         }
 
+        const rolActual = (props.roles || []).find((r) => r.id === usuario.role_id)
+        editandoEsAdmin.value = rolActual?.nombre?.toLowerCase() === 'administrador'
+
         form.id = usuario.id
         form.name = usuario.name
         form.email = usuario.email
-        form.role_id = usuario.role_id 
+        form.role_id = usuario.role_id
         modalAbierto.value = true
     } catch (error) {
         console.error(error)
@@ -65,6 +119,13 @@ const cerrarModal = () => {
 }
 
 const guardar = () => {
+    form.name = form.name.replace(/[0-9]/g, '').trim()
+
+    if (!form.name) {
+        form.setError('name', 'El nombre es obligatorio y no debe contener números.')
+        return
+    }
+
     form.post('/dashboard/usuarios', {
         preserveScroll: true,
         preserveState: true,
@@ -74,9 +135,10 @@ const guardar = () => {
     })
 }
 
-const eliminar = (id) => {
+const eliminar = (usuario) => {
+    if (esAdmin(usuario)) return
     if (!confirm('¿Seguro que deseas eliminar este usuario?')) return
-    router.delete(`/dashboard/usuarios/${id}`, { preserveScroll: true })
+    router.delete(`/dashboard/usuarios/${usuario.id}`, { preserveScroll: true })
 }
 </script>
 
@@ -84,6 +146,11 @@ const eliminar = (id) => {
 
       <Head title="Usuarios - SteamCupCafetería" />
 
+    <div v-if="toast"
+         class="fixed bottom-10 right-5 z-[9999] p-4 text-white rounded-lg shadow-xl font-bold text-sm"
+         :class="toast.type === 'error' ? 'bg-red-600' : 'bg-emerald-600'">
+        {{ toast.message }}
+    </div>
 
     <navSito />
     <div class="min-h-screen bg-zinc-100/90 md:flex">
@@ -122,7 +189,13 @@ const eliminar = (id) => {
                                 <td class="px-4 py-4">
                                     <div class="flex justify-end gap-2">
                                         <button @click="abrirEditar(usuario.id)" class="px-3 py-1.5 rounded-lg bg-sky-500 text-white text-xs font-semibold hover:bg-sky-600 transition">Editar</button>
-                                        <button @click="eliminar(usuario.id)" class="px-3 py-1.5 rounded-lg bg-red-500 text-white text-xs font-semibold hover:bg-red-600 transition">Eliminar</button>
+                                        <button
+                                            v-if="!esAdmin(usuario)"
+                                            @click="eliminar(usuario)"
+                                            class="px-3 py-1.5 rounded-lg bg-red-500 text-white text-xs font-semibold hover:bg-red-600 transition"
+                                        >
+                                            Eliminar
+                                        </button>
                                     </div>
                                 </td>
                             </tr>
@@ -146,7 +219,14 @@ const eliminar = (id) => {
           <form @submit.prevent="guardar" autocomplete="off" class="p-4 space-y-3">
     <div>
         <label class="text-[10px] font-bold text-zinc-500 uppercase">Nombre</label>
-        <input v-model="form.name" type="text" class="w-full mt-1 px-3 py-2 text-sm border rounded-lg focus:ring-1 focus:ring-amber-500 outline-none" :class="{'border-red-500': form.errors.name}" />
+        <input
+            v-model="form.name"
+            type="text"
+            @keydown="bloquearNumeros"
+            @input="limpiarNumerosNombre"
+            class="w-full mt-1 px-3 py-2 text-sm border rounded-lg focus:ring-1 focus:ring-amber-500 outline-none"
+            :class="{'border-red-500': form.errors.name}"
+        />
         <div v-if="form.errors.name" class="text-red-500 text-[10px] font-bold mt-1">{{ form.errors.name }}</div>
     </div>
 
@@ -158,9 +238,14 @@ const eliminar = (id) => {
 
     <div>
         <label class="text-[10px] font-bold text-zinc-500 uppercase">Rol</label>
-        <select v-model="form.role_id" class="w-full mt-1 px-3 py-2 text-sm border rounded-lg focus:ring-1 focus:ring-amber-500 outline-none" :class="{'border-red-500': form.errors.role_id}">
+        <select
+            v-model="form.role_id"
+            :disabled="editando && editandoEsAdmin"
+            class="w-full mt-1 px-3 py-2 text-sm border rounded-lg focus:ring-1 focus:ring-amber-500 outline-none disabled:bg-zinc-100"
+            :class="{'border-red-500': form.errors.role_id}"
+        >
             <option value="" disabled>Seleccione un rol</option>
-            <option v-for="rol in roles" :key="rol.id" :value="rol.id">{{ rol.nombre }}</option>
+            <option v-for="rol in rolesDisponibles" :key="rol.id" :value="rol.id">{{ rol.nombre }}</option>
         </select>
         <div v-if="form.errors.role_id" class="text-red-500 text-[10px] font-bold mt-1">{{ form.errors.role_id }}</div>
     </div>

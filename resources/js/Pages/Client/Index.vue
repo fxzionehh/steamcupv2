@@ -137,8 +137,32 @@ const volver = () => {
     if (paso.value > 1) paso.value--
 }
 
+const bloquearNumeros = (event) => {
+    if (/[0-9]/.test(event.key)) {
+        event.preventDefault()
+    }
+}
+
+const limpiarNumerosCliente = (event) => {
+    form.nombre_cliente = event.target.value.replace(/[0-9]/g, '')
+    mensajeError.value = ''
+}
+
 const confirmar = () => {
-    if (!form.nombre_cliente.trim() || !form.tamano || !form.producto_id) return
+    const nombreLimpio = form.nombre_cliente.replace(/[0-9]/g, '').trim()
+    form.nombre_cliente = nombreLimpio
+
+    if (!nombreLimpio) {
+        mensajeError.value = 'Debes ingresar tu nombre para realizar el pedido.'
+        return
+    }
+
+    if (/[0-9]/.test(nombreLimpio) || !/[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ]/.test(nombreLimpio)) {
+        mensajeError.value = 'El nombre no puede contener números ni estar vacío.'
+        return
+    }
+
+    if (!form.tamano || !form.producto_id) return
 
     mensajeError.value = ''
 
@@ -157,9 +181,11 @@ const confirmar = () => {
         },
 
         onError: (errors) => {
-            if (errors.pedido) {
-                mensajeError.value = errors.pedido
-            }
+            mensajeError.value =
+                errors.pedido ||
+                errors.nombre_cliente ||
+                Object.values(errors)[0] ||
+                'Ocurrió un error al crear el pedido.'
         }
     })
 }
@@ -368,6 +394,8 @@ const confirmar = () => {
 
                     <input
                         v-model="form.nombre_cliente"
+                        @keydown="bloquearNumeros"
+                        @input="limpiarNumerosCliente"
                         class="w-full bg-black border-2 border-zinc-800 rounded-2xl p-6 text-xl font-bold"
                         placeholder="Escribe tu nombre..."
                     />

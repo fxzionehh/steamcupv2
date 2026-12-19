@@ -40,7 +40,25 @@ const cerrarModal = () => {
     limpiar()
 }
 
+const bloquearNegativos = (event) => {
+    if (['-', '+', 'e', 'E', '.', ','].includes(event.key)) {
+        event.preventDefault()
+    }
+}
+
+const validarNumeroMesa = (event) => {
+    const valor = event.target.value.replace(/[^0-9]/g, '')
+    form.numero = valor
+}
+
 const guardar = () => {
+    const numeroEntero = Number(form.numero)
+
+    if (!form.numero || !Number.isInteger(numeroEntero) || numeroEntero < 1) {
+        form.setError('numero', 'El número de mesa debe ser un número positivo mayor o igual a 1.')
+        return
+    }
+
     form.post('/dashboard/mesas', {
         preserveScroll: true,
         preserveState: true,
@@ -116,7 +134,16 @@ const eliminar = (id) => {
             <form @submit.prevent="guardar" class="p-6 space-y-4">
                 <div>
                     <label class="text-[10px] font-bold text-zinc-500 uppercase">Número de mesa</label>
-                    <input v-model="form.numero" type="number" class="w-full mt-1 px-3 py-2 text-sm border rounded-lg focus:ring-1 focus:ring-amber-500 outline-none" :class="{'border-red-500': form.errors.numero}" />
+                    <input
+                        v-model="form.numero"
+                        type="number"
+                        min="1"
+                        step="1"
+                        @keydown="bloquearNegativos"
+                        @input="validarNumeroMesa"
+                        class="w-full mt-1 px-3 py-2 text-sm border rounded-lg focus:ring-1 focus:ring-amber-500 outline-none"
+                        :class="{'border-red-500': form.errors.numero}"
+                    />
                     <p v-if="form.errors.numero" class="text-red-500 text-[10px] font-bold mt-1">{{ form.errors.numero }}</p>
                 </div>
 

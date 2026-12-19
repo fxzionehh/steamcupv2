@@ -62,7 +62,24 @@ const abrirCrear = () => {
 }
 
 
+const bloquearNumeros = (event) => {
+    if (/[0-9]/.test(event.key)) {
+        event.preventDefault()
+    }
+}
+
+const limpiarNumerosCliente = (event) => {
+    form.nombre_cliente = event.target.value.replace(/[0-9]/g, '')
+}
+
 const guardar = () => {
+    form.nombre_cliente = form.nombre_cliente.replace(/[0-9]/g, '').trim()
+
+    if (!form.nombre_cliente) {
+        form.setError('nombre_cliente', 'El nombre del cliente es obligatorio y no debe contener números.')
+        return
+    }
+
     form.post('/dashboard/pedidos', {
         preserveScroll: true,
         preserveState: true,
@@ -186,8 +203,13 @@ const guardar = () => {
                             Nombre del cliente
                         </label>
 
-                        <input v-model="form.nombre_cliente" placeholder="Ingrese el nombre del cliente"
-                            class="w-full rounded-xl border border-zinc-300 p-3 focus:border-amber-500 focus:ring-2 focus:ring-amber-200 outline-none" />
+                        <input
+                            v-model="form.nombre_cliente"
+                            @keydown="bloquearNumeros"
+                            @input="limpiarNumerosCliente"
+                            placeholder="Ingrese el nombre del cliente"
+                            class="w-full rounded-xl border border-zinc-300 p-3 focus:border-amber-500 focus:ring-2 focus:ring-amber-200 outline-none"
+                        />
 
                         <p v-if="form.errors.nombre_cliente" class="text-red-500 text-[10px] font-bold mt-1">
                             {{ form.errors.nombre_cliente }}

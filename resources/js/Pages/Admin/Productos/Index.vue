@@ -56,14 +56,33 @@ const cerrarModal = () => {
     limpiar()
 }
 
-const guardar = () => {
-  form.post('/dashboard/productos', {
-            onSuccess: cerrarModal
-        })
+const bloquearNumeros = (event) => {
+    if (/[0-9]/.test(event.key)) {
+        event.preventDefault()
+    }
 }
 
-const eliminar = (producto) => {
-    if (confirm(`¿Eliminar el producto ${producto.nombre}?`)) {
+const limpiarNumerosNombre = (event) => {
+    form.nombre = event.target.value.replace(/[0-9]/g, '')
+}
+
+const guardar = () => {
+    form.nombre = form.nombre.replace(/[0-9]/g, '').trim()
+
+    if (!form.nombre) {
+        form.setError('nombre', 'El nombre del producto es obligatorio y no debe contener números.')
+        return
+    }
+
+    form.post('/dashboard/productos', {
+        onSuccess: cerrarModal
+    })
+}
+
+const dejarSinStock = (producto) => {
+    if (producto.stock <= 0) return
+
+    if (confirm(`¿Dejar el producto ${producto.nombre} en estado sin stock? (No se eliminará)`)) {
         router.delete(`/dashboard/productos/${producto.id}`, {
             preserveScroll: true
         })
@@ -143,7 +162,13 @@ const limpiar = () => {
                                 </td>
 
                                 <td class="px-6 py-4 text-center text-gray-700 whitespace-nowrap">
-                                    {{ p.stock }}
+                                    <span
+                                        v-if="p.stock <= 0"
+                                        class="px-2.5 py-1 rounded-full text-xs font-bold bg-red-100 text-red-700 uppercase"
+                                    >
+                                        Sin stock
+                                    </span>
+                                    <span v-else>{{ p.stock }}</span>
                                 </td>
 
                                 <td class="px-6 py-4">
@@ -159,11 +184,12 @@ const limpiar = () => {
 
                                         <button
                                             v-if="can('eliminar producto')"
-                                            @click="eliminar(p)"
-                                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-500 text-white text-xs font-semibold hover:bg-red-600 transition"
+                                            @click="dejarSinStock(p)"
+                                            :disabled="p.stock <= 0"
+                                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-500 text-white text-xs font-semibold hover:bg-red-600 transition disabled:opacity-40 disabled:cursor-not-allowed"
                                         >
-                                            <i class="fa-solid fa-trash text-[10px]"></i>
-                                            <span>Eliminar</span>
+                                            <i class="fa-solid fa-ban text-[10px]"></i>
+                                            <span>Sin stock</span>
                                         </button>
                                     </div>
                                 </td>
@@ -206,6 +232,8 @@ const limpiar = () => {
                 <input
                     v-model="form.nombre"
                     type="text"
+                    @keydown="bloquearNumeros"
+                    @input="limpiarNumerosNombre"
                     placeholder="Ej: Cappuccino"
                     class="w-full mt-1 px-3 py-2 text-sm border rounded-lg focus:ring-1 focus:ring-amber-500 outline-none"
                 />
@@ -222,6 +250,7 @@ const limpiar = () => {
                     <input
                         v-model="form.precio_nano"
                         type="number"
+                        min="0"
                         class="w-full mt-1 px-3 py-2 text-sm border rounded-lg focus:ring-1 focus:ring-amber-500 outline-none"
                     />
                     <div v-if="form.errors.precio_nano" class="text-red-500 text-[10px] font-bold mt-1">
@@ -234,6 +263,7 @@ const limpiar = () => {
                     <input
                         v-model="form.precio_mini"
                         type="number"
+                        min="0"
                         class="w-full mt-1 px-3 py-2 text-sm border rounded-lg focus:ring-1 focus:ring-amber-500 outline-none"
                     />
                     <div v-if="form.errors.precio_mini" class="text-red-500 text-[10px] font-bold mt-1">
@@ -246,6 +276,7 @@ const limpiar = () => {
                     <input
                         v-model="form.precio_normal"
                         type="number"
+                        min="0"
                         class="w-full mt-1 px-3 py-2 text-sm border rounded-lg focus:ring-1 focus:ring-amber-500 outline-none"
                     />
                     <div v-if="form.errors.precio_normal" class="text-red-500 text-[10px] font-bold mt-1">
@@ -258,6 +289,7 @@ const limpiar = () => {
                     <input
                         v-model="form.precio_max"
                         type="number"
+                        min="0"
                         class="w-full mt-1 px-3 py-2 text-sm border rounded-lg focus:ring-1 focus:ring-amber-500 outline-none"
                     />
                     <div v-if="form.errors.precio_max" class="text-red-500 text-[10px] font-bold mt-1">
@@ -273,6 +305,7 @@ const limpiar = () => {
                 <input
                     v-model="form.stock"
                     type="number"
+                    min="0"
                     class="w-full mt-1 px-3 py-2 text-sm border rounded-lg focus:ring-1 focus:ring-amber-500 outline-none"
                 />
                 <div v-if="form.errors.stock" class="text-red-500 text-[10px] font-bold mt-1">

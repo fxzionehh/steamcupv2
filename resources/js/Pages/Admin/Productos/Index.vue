@@ -1,11 +1,9 @@
 
-
 <script setup>
 import { ref } from 'vue'
-import { useForm, router, usePage } from '@inertiajs/vue3'
+import { useForm, router, usePage, Head } from '@inertiajs/vue3'
 import navSito from '@/Components/Nav.vue'
 import AppLayout from '@/Layouts/AppLayout.vue'
-import { Head } from '@inertiajs/vue3'
 
 const page = usePage()
 
@@ -42,11 +40,11 @@ const abrirEditar = (producto) => {
 
     form.id = producto.id
     form.nombre = producto.nombre
-    form.precio_nano = producto.precio_nano
-    form.precio_mini = producto.precio_mini
-    form.precio_normal = producto.precio_normal
-    form.precio_max = producto.precio_max
-    form.stock = producto.stock
+    form.precio_nano = Math.round(Number(producto.precio_nano) || 0)
+    form.precio_mini = Math.round(Number(producto.precio_mini) || 0)
+    form.precio_normal = Math.round(Number(producto.precio_normal) || 0)
+    form.precio_max = Math.round(Number(producto.precio_max) || 0)
+    form.stock = Math.round(Number(producto.stock) || 0)
 
     modalAbierto.value = true
 }
@@ -74,6 +72,12 @@ const guardar = () => {
         return
     }
 
+    form.precio_nano = Math.round(Number(form.precio_nano) || 0)
+    form.precio_mini = Math.round(Number(form.precio_mini) || 0)
+    form.precio_normal = Math.round(Number(form.precio_normal) || 0)
+    form.precio_max = Math.round(Number(form.precio_max) || 0)
+    form.stock = Math.round(Number(form.stock) || 0)
+
     form.post('/dashboard/productos', {
         onSuccess: cerrarModal
     })
@@ -95,6 +99,10 @@ const limpiar = () => {
     form.reset()
     form.clearErrors()
 }
+
+const formatoPrecio = (precio) => {
+    return Math.round(Number(precio) || 0).toLocaleString('es-CL')
+}
 </script>
 
 <template>
@@ -106,7 +114,7 @@ const limpiar = () => {
         <AppLayout />
 
         <main class="flex-1 p-8 w-full overflow-hidden">
-     
+
             <div class="flex justify-between items-center mb-6">
                 <h1 class="text-3xl font-black text-zinc-900">Productos</h1>
 
@@ -119,11 +127,11 @@ const limpiar = () => {
                 </button>
             </div>
 
-        
             <section class="bg-white rounded-xl border border-gray-200 shadow-sm w-full overflow-hidden">
                 <div class="overflow-x-auto">
                     <table class="w-full text-left border-collapse min-w-[950px]">
-                        <thead class="bg-zinc-900 text-white text-sm  ">
+
+                        <thead class="bg-zinc-900 text-white text-sm">
                             <tr>
                                 <th class="px-6 py-4">Producto</th>
                                 <th class="px-6 py-4 text-center">Nano</th>
@@ -146,19 +154,19 @@ const limpiar = () => {
                                 </td>
 
                                 <td class="px-6 py-4 text-center text-gray-700 whitespace-nowrap">
-                                    ${{ p.precio_nano }}
+                                    ${{ formatoPrecio(p.precio_nano) }}
                                 </td>
 
                                 <td class="px-6 py-4 text-center text-gray-700 whitespace-nowrap">
-                                    ${{ p.precio_mini }}
+                                    ${{ formatoPrecio(p.precio_mini) }}
                                 </td>
 
                                 <td class="px-6 py-4 text-center text-gray-700 whitespace-nowrap">
-                                    ${{ p.precio_normal }}
+                                    ${{ formatoPrecio(p.precio_normal) }}
                                 </td>
 
                                 <td class="px-6 py-4 text-center text-gray-700 whitespace-nowrap">
-                                    ${{ p.precio_max }}
+                                    ${{ formatoPrecio(p.precio_max) }}
                                 </td>
 
                                 <td class="px-6 py-4 text-center text-gray-700 whitespace-nowrap">
@@ -168,11 +176,15 @@ const limpiar = () => {
                                     >
                                         Sin stock
                                     </span>
-                                    <span v-else>{{ p.stock }}</span>
+
+                                    <span v-else>
+                                        {{ Math.round(Number(p.stock)) }}
+                                    </span>
                                 </td>
 
                                 <td class="px-6 py-4">
                                     <div class="flex justify-end gap-2">
+
                                         <button
                                             v-if="can('editar producto')"
                                             @click="abrirEditar(p)"
@@ -191,6 +203,7 @@ const limpiar = () => {
                                             <i class="fa-solid fa-ban text-[10px]"></i>
                                             <span>Sin stock</span>
                                         </button>
+
                                     </div>
                                 </td>
                             </tr>
@@ -201,142 +214,169 @@ const limpiar = () => {
                                 </td>
                             </tr>
                         </tbody>
+
                     </table>
                 </div>
             </section>
 
-       
-<div
-    v-if="modalAbierto"
-    class="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-3 sm:p-4"
->
-    <div class="bg-white w-full max-w-md sm:max-w-lg md:max-w-xl mx-auto rounded-2xl shadow-2xl overflow-hidden">
+            <div
+                v-if="modalAbierto"
+                class="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-3 sm:p-4"
+            >
+                <div class="bg-white w-full max-w-md sm:max-w-lg md:max-w-xl mx-auto rounded-2xl shadow-2xl overflow-hidden">
 
-      
-        <div class="bg-zinc-900 text-white px-5 py-4 flex justify-between items-center">
-            <h2 class="font-bold text-lg">
-                {{ editando ? 'Editar producto' : 'Nuevo producto' }}
-            </h2>
+                    <div class="bg-zinc-900 text-white px-5 py-4 flex justify-between items-center">
+                        <h2 class="font-bold text-lg">
+                            {{ editando ? 'Editar producto' : 'Nuevo producto' }}
+                        </h2>
 
-            <button @click="cerrarModal" class="text-white/70 hover:text-white">
-                ✕
-            </button>
-        </div>
+                        <button
+                            @click="cerrarModal"
+                            class="text-white/70 hover:text-white"
+                        >
+                            ✕
+                        </button>
+                    </div>
 
-        
-        <form @submit.prevent="guardar" class="p-5 sm:p-6 space-y-5">
+                    <form @submit.prevent="guardar" class="p-5 sm:p-6 space-y-5">
 
-           
-            <div>
-                <label class="text-xs font-bold text-zinc-500 uppercase">Nombre</label>
-                <input
-                    v-model="form.nombre"
-                    type="text"
-                    @keydown="bloquearNumeros"
-                    @input="limpiarNumerosNombre"
-                    placeholder="Ej: Cappuccino"
-                    class="w-full mt-1 px-3 py-2 text-sm border rounded-lg focus:ring-1 focus:ring-amber-500 outline-none"
-                />
-                <div v-if="form.errors.nombre" class="text-red-500 text-[10px] font-bold mt-1">
-                    {{ form.errors.nombre }}
+                        <div>
+                            <label class="text-xs font-bold text-zinc-500 uppercase">
+                                Nombre
+                            </label>
+
+                            <input
+                                v-model="form.nombre"
+                                type="text"
+                                @keydown="bloquearNumeros"
+                                @input="limpiarNumerosNombre"
+                                placeholder="Ej: Cappuccino"
+                                class="w-full mt-1 px-3 py-2 text-sm border rounded-lg focus:ring-1 focus:ring-amber-500 outline-none"
+                            />
+
+                            <div v-if="form.errors.nombre" class="text-red-500 text-[10px] font-bold mt-1">
+                                {{ form.errors.nombre }}
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+
+                            <div>
+                                <label class="text-xs font-bold text-zinc-500 uppercase">
+                                    Precio Nano
+                                </label>
+
+                                <input
+                                    v-model="form.precio_nano"
+                                    type="number"
+                                    min="0"
+                                    step="1"
+                                    class="w-full mt-1 px-3 py-2 text-sm border rounded-lg focus:ring-1 focus:ring-amber-500 outline-none"
+                                />
+
+                                <div v-if="form.errors.precio_nano" class="text-red-500 text-[10px] font-bold mt-1">
+                                    {{ form.errors.precio_nano }}
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="text-xs font-bold text-zinc-500 uppercase">
+                                    Precio Mini
+                                </label>
+
+                                <input
+                                    v-model="form.precio_mini"
+                                    type="number"
+                                    min="0"
+                                    step="1"
+                                    class="w-full mt-1 px-3 py-2 text-sm border rounded-lg focus:ring-1 focus:ring-amber-500 outline-none"
+                                />
+
+                                <div v-if="form.errors.precio_mini" class="text-red-500 text-[10px] font-bold mt-1">
+                                    {{ form.errors.precio_mini }}
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="text-xs font-bold text-zinc-500 uppercase">
+                                    Precio Normal
+                                </label>
+
+                                <input
+                                    v-model="form.precio_normal"
+                                    type="number"
+                                    min="0"
+                                    step="1"
+                                    class="w-full mt-1 px-3 py-2 text-sm border rounded-lg focus:ring-1 focus:ring-amber-500 outline-none"
+                                />
+
+                                <div v-if="form.errors.precio_normal" class="text-red-500 text-[10px] font-bold mt-1">
+                                    {{ form.errors.precio_normal }}
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="text-xs font-bold text-zinc-500 uppercase">
+                                    Precio Max
+                                </label>
+
+                                <input
+                                    v-model="form.precio_max"
+                                    type="number"
+                                    min="0"
+                                    step="1"
+                                    class="w-full mt-1 px-3 py-2 text-sm border rounded-lg focus:ring-1 focus:ring-amber-500 outline-none"
+                                />
+
+                                <div v-if="form.errors.precio_max" class="text-red-500 text-[10px] font-bold mt-1">
+                                    {{ form.errors.precio_max }}
+                                </div>
+                            </div>
+
+                        </div>
+
+                        <div>
+                            <label class="text-xs font-bold text-zinc-500 uppercase">
+                                Stock
+                            </label>
+
+                            <input
+                                v-model="form.stock"
+                                type="number"
+                                min="0"
+                                step="1"
+                                class="w-full mt-1 px-3 py-2 text-sm border rounded-lg focus:ring-1 focus:ring-amber-500 outline-none"
+                            />
+
+                            <div v-if="form.errors.stock" class="text-red-500 text-[10px] font-bold mt-1">
+                                {{ form.errors.stock }}
+                            </div>
+                        </div>
+
+                        <div class="flex flex-col sm:flex-row justify-end gap-2 pt-2">
+
+                            <button
+                                type="button"
+                                @click="cerrarModal"
+                                class="px-4 py-2 border rounded-xl text-sm hover:bg-gray-50"
+                            >
+                                Cancelar
+                            </button>
+
+                            <button
+                                type="submit"
+                                :disabled="form.processing"
+                                class="px-5 py-2 bg-amber-500 text-white rounded-xl text-sm font-semibold hover:bg-amber-600 disabled:opacity-50"
+                            >
+                                {{ form.processing ? 'Guardando...' : 'Guardar' }}
+                            </button>
+
+                        </div>
+
+                    </form>
                 </div>
             </div>
 
-           
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-
-                <div>
-                    <label class="text-xs font-bold text-zinc-500 uppercase">Precio Nano</label>
-                    <input
-                        v-model="form.precio_nano"
-                        type="number"
-                        min="0"
-                        class="w-full mt-1 px-3 py-2 text-sm border rounded-lg focus:ring-1 focus:ring-amber-500 outline-none"
-                    />
-                    <div v-if="form.errors.precio_nano" class="text-red-500 text-[10px] font-bold mt-1">
-                        {{ form.errors.precio_nano }}
-                    </div>
-                </div>
-
-                <div>
-                    <label class="text-xs font-bold text-zinc-500 uppercase">Precio Mini</label>
-                    <input
-                        v-model="form.precio_mini"
-                        type="number"
-                        min="0"
-                        class="w-full mt-1 px-3 py-2 text-sm border rounded-lg focus:ring-1 focus:ring-amber-500 outline-none"
-                    />
-                    <div v-if="form.errors.precio_mini" class="text-red-500 text-[10px] font-bold mt-1">
-                        {{ form.errors.precio_mini }}
-                    </div>
-                </div>
-
-                <div>
-                    <label class="text-xs font-bold text-zinc-500 uppercase">Precio Normal</label>
-                    <input
-                        v-model="form.precio_normal"
-                        type="number"
-                        min="0"
-                        class="w-full mt-1 px-3 py-2 text-sm border rounded-lg focus:ring-1 focus:ring-amber-500 outline-none"
-                    />
-                    <div v-if="form.errors.precio_normal" class="text-red-500 text-[10px] font-bold mt-1">
-                        {{ form.errors.precio_normal }}
-                    </div>
-                </div>
-
-                <div>
-                    <label class="text-xs font-bold text-zinc-500 uppercase">Precio Max</label>
-                    <input
-                        v-model="form.precio_max"
-                        type="number"
-                        min="0"
-                        class="w-full mt-1 px-3 py-2 text-sm border rounded-lg focus:ring-1 focus:ring-amber-500 outline-none"
-                    />
-                    <div v-if="form.errors.precio_max" class="text-red-500 text-[10px] font-bold mt-1">
-                        {{ form.errors.precio_max }}
-                    </div>
-                </div>
-
-            </div>
-
-         
-            <div>
-                <label class="text-xs font-bold text-zinc-500 uppercase">Stock</label>
-                <input
-                    v-model="form.stock"
-                    type="number"
-                    min="0"
-                    class="w-full mt-1 px-3 py-2 text-sm border rounded-lg focus:ring-1 focus:ring-amber-500 outline-none"
-                />
-                <div v-if="form.errors.stock" class="text-red-500 text-[10px] font-bold mt-1">
-                    {{ form.errors.stock }}
-                </div>
-            </div>
-
-           
-            <div class="flex flex-col sm:flex-row justify-end gap-2 pt-2">
-
-                <button
-                    type="button"
-                    @click="cerrarModal"
-                    class="px-4 py-2 border rounded-xl text-sm hover:bg-gray-50"
-                >
-                    Cancelar
-                </button>
-
-                <button
-                    type="submit"
-                    :disabled="form.processing"
-                    class="px-5 py-2 bg-amber-500 text-white rounded-xl text-sm font-semibold hover:bg-amber-600 disabled:opacity-50"
-                >
-                    {{ form.processing ? 'Guardando...' : 'Guardar' }}
-                </button>
-
-            </div>
-
-        </form>
-    </div>
-</div>
         </main>
     </div>
 </template>

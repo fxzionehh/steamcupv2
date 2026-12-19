@@ -117,7 +117,7 @@ class ForgotPasswordController extends Controller
                 Mail::to($user->email)->send(new RecuperarContrasenaMail($user->name, $codigo, $resetUrl));
             } catch (\Throwable $e) {
                 return back()->withErrors([
-                    'email' => 'No se pudo enviar el correo de recuperación. Verifica la configuración de correo en .env.',
+                    'email' => 'No se pudo enviar el correo de recuperación. Verifica la configuración de correo del dominio',
                 ]);
             }
         }

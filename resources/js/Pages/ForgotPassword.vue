@@ -101,69 +101,14 @@ const cambiarContrasena = () => {
           <h1 class="text-2xl font-black text-gray-900 tracking-tight">
             Recuperar Contraseña
           </h1>
-          <p class="text-sm text-gray-500 mt-1">
-            {{
-              paso === 1
-                ? subtituloPaso1
-                : 'Ingresa el código recibido y define tu nueva contraseña'
-            }}
-          </p>
+         
         </div>
 
         <form v-if="paso === 1" @submit.prevent="enviarCodigo" class="space-y-4">
-          <div>
-            <label class="block mb-1.5 text-xs font-bold text-gray-500 uppercase">
-              Enviar recuperación por
-            </label>
-            <div class="grid grid-cols-3 gap-2">
-              <button
-                type="button"
-                @click="seleccionarCanal('correo')"
-                class="py-2.5 px-2 rounded-xl border text-xs font-bold transition"
-                :class="
-                  requestForm.canal === 'correo'
-                    ? 'bg-zinc-900 text-white border-zinc-900'
-                    : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
-                "
-              >
-                Correo
-              </button>
-
-              <!---
-              <button
-                type="button"
-                @click="seleccionarCanal('whatsapp')"
-                class="py-2.5 px-2 rounded-xl border text-xs font-bold transition"
-                :class="
-                  requestForm.canal === 'whatsapp'
-                    ? 'bg-emerald-600 text-white border-emerald-600'
-                    : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
-                "
-              >
-                WhatsApp
-              </button>
-              <button
-                type="button"
-                @click="seleccionarCanal('sms')"
-                class="py-2.5 px-2 rounded-xl border text-xs font-bold transition"
-                :class="
-                  requestForm.canal === 'sms'
-                    ? 'bg-sky-600 text-white border-sky-600'
-                    : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
-                "
-              >
-                SMS
-              </button>
-              ---->
-            </div>
-            <p v-if="requestForm.errors.canal" class="text-red-500 text-xs mt-1.5">
-              {{ requestForm.errors.canal }}
-            </p>
-          </div>
-
+       
           <div v-if="!esTelefono">
             <label class="block mb-1.5 text-xs font-bold text-gray-500 uppercase">
-              Correo electrónico (administrador o barista)
+              Correo electrónico
             </label>
             <input
               v-model="requestForm.email"
